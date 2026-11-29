@@ -6,7 +6,9 @@ const OWNER_ID = "13b042f4-001e-46cb-b2cb-0843d5f17b9a";
 export const JOBS_SITE = "btandt.sharepoint.com,b70901ff-91af-443e-9804-c0d863edd0f2,246285fe-ffe7-49fd-b48c-0bf4c75fef33";
 export const JOBS_LIST = "772ef809-c1ec-4c13-b7ce-31b8c549b993";
 // Temporary owner-only pilot scope. Replace with selected-list read before staff (T3).
-export const JOBS_SCOPE = "Sites.Read.All";
+// Sites.ReadWrite.All (owner-only pilot, Evan 28 Nov 2026): the board's Done and Snooze write Evan's two columns on
+// the Hub Board list (board-graph.mjs). Hub Jobs is still only read. Tightened to selected lists before staff use (T3).
+export const JOBS_SCOPE = "Sites.ReadWrite.All";
 const GRAPH_SCOPE = "https://graph.microsoft.com/" + JOBS_SCOPE;
 const ownerSession = Object.freeze({owner:true, hubJobsRead:true});
 const lower = value => typeof value === "string" ? value.toLowerCase() : "";
@@ -72,7 +74,13 @@ export async function createOwnerJobsSource({
         if (initial && active() && isOwnerContext(await teams.app.getContext()) && active()) return initial;
         return acquire();
       }});
-    return {state:"connected", source:{session:ownerSession, stillCurrent, getPage}};
+    const token = async () => {   // the board transport's token: same owner checks as every Hub Jobs page
+      if (!await validateContext()) return null;
+      const initial = firstToken;
+      firstToken = null;
+      return initial && await validateContext() ? initial : acquire();
+    };
+    return {state:"connected", source:{session:ownerSession, stillCurrent, getPage, token, validateContext}};
   } catch {
     return {state:active() ? "access-unavailable" : "not-connected"};
   }

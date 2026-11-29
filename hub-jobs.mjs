@@ -82,5 +82,5 @@ export function jobView(snapshot, route, now = Date.now()) {
   if (!Array.isArray(items) || !Number.isFinite(at) || !Number.isFinite(now) || now < at || now - at > MAX_AGE_MS) {
     return { items: [], label: "Hub Jobs needs a fresh check" };
   }
-  return { items, checkedAt: snapshot.checkedAt, label: items.length ? "Verified Hub Jobs" : "No matching records" };
+  return { items, checkedAt: snapshot.checkedAt, label: items.length ? "Hub Jobs list read" : "No matching records" };
 }

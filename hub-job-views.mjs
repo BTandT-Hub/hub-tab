@@ -37,8 +37,10 @@ export function appendJobEvidence(container, doc, page) {
     const time = doc.createElement("time");
     time.dateTime = page.checkedAt;
     time.textContent = new Date(page.checkedAt).toLocaleString("en-AU", { timeZone: "Australia/Melbourne" }) + " Melbourne time";
-    p.append("Checked ", time);
-    container.append(p);
+    p.append("List read ", time);
+    container.append(p, Object.assign(doc.createElement("p"), {
+      textContent: "This is the list read time. Source check times are not available in this view."
+    }));
   }
   if (!page.items.length) return;
   const list = doc.createElement("ul");

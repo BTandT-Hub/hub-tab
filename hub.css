@@ -1,3 +1,19 @@
 :root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#0c1724;color:#edf4fb;--edge:#38506a;--panel:#142539;--accent:#8ef2da}*{box-sizing:border-box}body{max-width:76rem;padding:clamp(1rem,4vw,3rem);margin:auto}header{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:end;border-bottom:1px solid var(--edge);padding-bottom:1rem}h1,h2,p{margin:0}h1{font-size:clamp(2rem,5vw,3.75rem);line-height:1.1}h2{font-size:clamp(1.4rem,4vw,2.4rem)}.overline{font-size:.72rem;font-weight:700;letter-spacing:.12em;color:var(--accent)}#session{color:#bfd0e1;font-size:.88rem}nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.1rem 0}nav a{display:inline-block;color:inherit;padding:.6rem .9rem;text-decoration:none;border:1px solid var(--edge);border-radius:.65rem}nav a[aria-current]{background:var(--accent);color:#122431;border-color:var(--accent);font-weight:700}main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1rem}section,aside{background:var(--panel);padding:clamp(1rem,3vw,1.7rem);border:1px solid var(--edge);border-radius:1rem}#view p{color:#bfd0e1;margin:.55rem 0}#view p:first-child{color:var(--accent);font-weight:650}a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid #f8d881;outline-offset:3px}.skip:not(:focus){position:absolute;clip-path:inset(100%)}@media(max-width:46rem){main{grid-template-columns:1fr}}
 
 main.read-only{grid-template-columns:minmax(0,1fr)}#refresh{margin-top:.4rem;background:transparent;color:inherit;border:1px solid var(--edge);border-radius:.5rem;padding:.35rem .7rem}
+
+/* Board (28 Nov 2026): the next thing on top, sections by importance. Dark, amber accent, like the Second Shift look. */
+:root{--hot:#f5b83d;--ok:#8ef2da}
+#view .overline{color:var(--hot);letter-spacing:.14em;font:700 .72rem ui-monospace,monospace}
+#view .lede{color:#9fb3c8;font-size:.9rem}#view .label{color:var(--hot);font-weight:700;margin-top:1.2rem}
+.card{background:#0f1d2d;border:1px solid var(--edge);border-radius:.8rem;padding:.9rem 1rem;margin:.6rem 0}
+.card.next{border:2px solid var(--hot);padding:1.2rem 1.3rem}.card.next h3{font-size:1.35rem}
+.card-top{display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap}.card-top h3{margin:0;flex:1 1 20rem;font-size:1.05rem}
+.tag{font:700 .72rem ui-monospace,monospace;padding:.15rem .5rem;border-radius:1rem;border:1px solid var(--edge);color:#bfd0e1}
+.tag.hot{background:#3a2c0d;border-color:var(--hot);color:var(--hot)}
+#view .ask{color:#ffe2a6;font-weight:600}#view .detail{color:#c9d7e5}#view .meta{color:#7f95ab;font-size:.8rem}
+.actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
+.act{background:var(--ok);color:#0c1724;border:0;border-radius:.5rem;padding:.45rem .9rem;font-weight:700;cursor:pointer}
+.act.quiet{background:transparent;color:#bfd0e1;border:1px solid var(--edge);font-weight:500}
+.board-section{margin-top:1.4rem}.section-head{font-size:1.1rem;margin:0;cursor:default}details.board-section>summary{cursor:pointer}
+#view .hint{color:#7f95ab;font-size:.82rem;margin:.1rem 0 .3rem}#view .calm{color:var(--ok);font-size:1.1rem;margin-top:1rem}
