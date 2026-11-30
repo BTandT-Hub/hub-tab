@@ -4,7 +4,7 @@ const ORIGIN = "https://graph.microsoft.com/v1.0";
 const GUID = "[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}";
 const SITE = new RegExp("^[a-zA-Z0-9.-]+[.]sharepoint[.]com," + GUID + "," + GUID + "$");
 const LIST = new RegExp("^" + GUID + "$");
-const ACTIONS = new Set(["done", "snooze", ""]);
+const ACTIONS = new Set(["done", "snooze", "work", "gaming", ""]);   // work/gaming: the 3090 switch only
 const STAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})?$/;
 
 export function createBoardTransport({siteId, listName, acquireToken, fetchPage, stillCurrent} = {}) {
@@ -55,7 +55,10 @@ export function createBoardTransport({siteId, listName, acquireToken, fetchPage,
       if (!/^[0-9]{1,9}$/.test(String(itemId)) || !ACTIONS.has(action) || !STAMP.test(until)) throw new Error("Not a board action");
       const id = await resolve();
       return call(lists + "/" + id + "/items/" + itemId + "/fields",
-        {method:"PATCH", body:JSON.stringify({Action:action, SnoozeUntil:action === "snooze" ? until : ""})});
+        // a 3090 switch carries the time of the tap in SnoozeUntil, so every tap is a new value the feeder can tell
+        // apart from an earlier one with the same mode (Codex HOLD 94241e6bc57a)
+        {method:"PATCH", body:JSON.stringify({Action:action,
+          SnoozeUntil:action === "snooze" || action === "work" || action === "gaming" ? until : ""})});
     }
   };
 }

@@ -3,7 +3,7 @@ import { appendJobEvidence, createJobViews } from "./hub-job-views.mjs";
 import { createHubJobsTransport } from "./hub-jobs-graph.mjs";
 import { createOwnerJobsSource, JOBS_SITE } from "./hub-jobs-auth.mjs";
 import { createBoardTransport } from "./board-graph.mjs";
-import { cardsFrom, visible } from "./board-model.mjs";
+import { cardsFrom, gpuStrip, localStamp, visible } from "./board-model.mjs";
 import { renderBoard } from "./board-view.mjs";
 
 const view = document.querySelector("#view");
@@ -18,19 +18,23 @@ const labels = {
   connected:"Connected to your board and Hub Jobs."
 };
 let revision = 0, timer = null, hostReady = false;
-let board = null, boardCards = null, boardStatus = "Board not loaded yet.";
+let board = null, boardCards = null, boardStatus = "Board not loaded yet.", gpu = null;
 const pending = new Map();   // card key -> time of Evan's own tap this session: hidden until the feeder confirms (5 min)
 const line = (tag, text) => { const el = document.createElement(tag); el.textContent = text; return el; };
 async function act(card, action, until) {
   if (!board) return;
   const mine = revision;
-  boardStatus = action === "done" ? "Marking done: " + card.title : "Snoozing: " + card.title;
-  if (boardCards) boardCards = boardCards.filter(c => c.key !== card.key);   // off the page at once; re-read confirms
+  const mode = action === "work" || action === "gaming";
+  if (mode) until = localStamp(Date.now());   // the tap's own time: a repeat switch is still a new tap
+  boardStatus = mode ? "Asking the 3090 to switch to " + action + " mode. It changes within about 3 minutes." :
+    action === "done" ? "Marking done: " + card.title : "Snoozing: " + card.title;
+  if (mode) gpu = null;   // the strip comes back from the next read, showing the switch
+  else if (boardCards) boardCards = boardCards.filter(c => c.key !== card.key);   // off the page at once; re-read confirms
   render();
   let failed = "";
   try {
     await board.act(card.id, action, until);
-    pending.set(card.key, Date.now());
+    if (!mode) pending.set(card.key, Date.now());
   } catch {
     failed = "That didn't save: \u201c" + card.title + "\u201d is still open. Try again.";
   }
@@ -39,17 +43,20 @@ async function act(card, action, until) {
 async function loadBoard(keep = "") {
   if (!board) return;
   const mine = revision, source = board;
-  let cards = null, status;
+  let cards = null, strip = null, status;   // the 3090 strip is per read: a failed read shows none (Codex fe9b385e28aa)
   try {
     const items = await source.load();
     for (const [k, t] of pending) if (Date.now() - t > 5 * 60000) pending.delete(k);
-    cards = visible(cardsFrom(items), Date.now(), new Set(pending.keys()));
+    const all = cardsFrom(items);
+    cards = visible(all, Date.now(), new Set(pending.keys()));
+    strip = gpuStrip(all);
     status = "Board read " + new Date().toLocaleString("en-AU", {timeZone:"Australia/Melbourne"}) + " Ballarat time.";
   } catch {
     status = "Couldn't read the board list. No old results are shown.";
   }
   if (mine !== revision || source !== board) return;   // a read from an earlier session is thrown away (Codex point 6)
   boardCards = cards;
+  gpu = strip;
   boardStatus = keep ? keep + " " + status : status;
   render();
 }
@@ -61,7 +68,7 @@ function render() {
   }
   if (requested === "board") {
     renderBoard(view, document, {cards:boardCards ?? [], loaded:Array.isArray(boardCards), now:Date.now(), onAct:act,
-      status:boardStatus});
+      status:boardStatus, gpu});
     return;
   }
   const route = requested === "needs" ? "needs" : "today";
@@ -81,6 +88,7 @@ function clear() {
   timer = null;
   board = null;            // board data goes first: jobs.clear() redraws the page (Codex point 6)
   boardCards = null;
+  gpu = null;
   pending.clear();
   boardStatus = "Board not loaded.";
   jobs.clear();

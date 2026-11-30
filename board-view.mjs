@@ -38,13 +38,22 @@ function card(doc, c, now, onAct, big = false) {
   return box;
 }
 
-export function renderBoard(container, doc, {cards, loaded = false, now, onAct, status}) {
+export function renderBoard(container, doc, {cards, loaded = false, now, onAct, status, gpu = null}) {
   const out = [];
   out.push(el(doc, "p", "overline", "LIVE OPERATIONS"));
   const h = el(doc, "h2", "", "Board");
   h.id = "view-title";
   out.push(h);
   out.push(el(doc, "p", "lede", status));
+  if (gpu) {   // the 3090's mode and its switch, on top
+    const strip = el(doc, "div", "gpu-strip");
+    strip.append(el(doc, "b", "", gpu.title), el(doc, "span", "", " · " + gpu.detail));
+    const b = el(doc, "button", "act quiet", "Switch to " + gpu.switchTo);
+    b.type = "button";
+    b.addEventListener("click", () => onAct(gpu.card, gpu.switchTo, ""));
+    strip.append(b);
+    out.push(strip);
+  }
   const next = nextThing(cards);
   if (next) {
     out.push(el(doc, "p", "label", "Next thing to do"));

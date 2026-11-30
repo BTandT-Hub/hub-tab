@@ -17,3 +17,7 @@ main.read-only{grid-template-columns:minmax(0,1fr)}#refresh{margin-top:.4rem;bac
 .act.quiet{background:transparent;color:#bfd0e1;border:1px solid var(--edge);font-weight:500}
 .board-section{margin-top:1.4rem}.section-head{font-size:1.1rem;margin:0;cursor:default}details.board-section>summary{cursor:pointer}
 #view .hint{color:#7f95ab;font-size:.82rem;margin:.1rem 0 .3rem}#view .calm{color:var(--ok);font-size:1.1rem;margin-top:1rem}
+
+.gpu-strip { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; padding:.5rem .75rem; margin:.5rem 0 1rem;
+  border:1px solid var(--edge); border-radius:8px; }
+.gpu-strip .act { margin-left:auto; }

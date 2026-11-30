@@ -22,7 +22,7 @@ export const SECTIONS = Object.freeze([
 const ORDER = new Map(SECTIONS.map((s, i) => [s.area, i]));
 const text = (v, cap) => typeof v === "string" ? v.slice(0, cap) : "";
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 9;
-const KEY = /^(ops|ob):[A-Za-z0-9_.:-]{1,90}$/;
+const KEY = /^(ops|ob):[A-Za-z0-9_.:-]{1,90}$|^sys:gpu$/;
 const ITEM = /^[0-9]{1,9}$/;
 
 // Graph list items -> clean cards. Only the board's own columns are kept; nothing else from the item is trusted.
@@ -48,7 +48,16 @@ export function cardsFrom(items) {
 // anyone else changes nothing here. pending: keys Evan tapped in this session, hidden until the feeder catches up.
 export function visible(cards, now, pending = new Set()) {
   const stamp = localStamp(now);
-  return cards.filter(c => c.state === "open" && !(c.hiddenUntil && c.hiddenUntil > stamp) && !pending.has(c.key));
+  return cards.filter(c => !c.key.startsWith("sys:") && c.state === "open" && !(c.hiddenUntil && c.hiddenUntil > stamp) &&
+    !pending.has(c.key));
+}
+
+// The 3090's mode (Evan, 29 Nov 2026: see it and switch work/gaming from anywhere). Shown as a strip, never a card.
+export function gpuStrip(cards) {
+  const c = cards.find(x => x.key === "sys:gpu" && x.state === "open");
+  if (!c) return null;
+  const gaming = /gaming mode/i.test(c.title);
+  return {card:c, title:c.title, detail:c.detail, switchTo:gaming ? "work" : "gaming"};
 }
 
 // Most important first: priority, then the earliest due date, then the oldest.
