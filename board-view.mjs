@@ -48,10 +48,12 @@ export function renderBoard(container, doc, {cards, loaded = false, now, onAct, 
   if (gpu) {   // the 3090's mode and its switch, on top
     const strip = el(doc, "div", "gpu-strip");
     strip.append(el(doc, "b", "", gpu.title), el(doc, "span", "", " · " + gpu.detail));
-    const b = el(doc, "button", "act quiet", "Switch to " + gpu.switchTo);
-    b.type = "button";
-    b.addEventListener("click", () => onAct(gpu.card, gpu.switchTo, ""));
-    strip.append(b);
+    if (gpu.switchTo && gpu.card) {   // no button while a switch is on its way (a second tap only stacks up)
+      const b = el(doc, "button", "act quiet", "Switch to " + gpu.switchTo);
+      b.type = "button";
+      b.addEventListener("click", () => onAct(gpu.card, gpu.switchTo, ""));
+      strip.append(b);
+    }
     out.push(strip);
   }
   const next = nextThing(cards);

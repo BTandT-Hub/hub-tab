@@ -60,6 +60,27 @@ export function gpuStrip(cards) {
   return {card:c, title:c.title, detail:c.detail, switchTo:gaming ? "work" : "gaming"};
 }
 
+// After Evan taps a switch (Evan, 1 Dec 2026: the switch "isn't working": the strip flipped straight back to the old
+// mode while the box was still on its way, so it looked dead). The strip shows "switching" until the board item shows
+// the new mode settled, then a one-line confirmation; past GPU_WAIT_MS it says it didn't switch. want: {to, at} or null.
+export const GPU_WAIT_MS = 4 * 60000;
+export function gpuShown(strip, want, now) {
+  if (!want) return {strip, want:null, note:""};
+  // settled only when the 3090's own agent reports the new state (Codex HOLD fc75a7cf34dd): the card's title moves as
+  // soon as the box takes the tap, even with the 3090 off, so the title alone proves nothing
+  const settled = strip && (want.to === "work" ? /\bAI running\b/ : /\bAI stopped, free for games\b/).test(strip.detail || "");
+  if (settled) return {strip, want:null, note:"The 3090 is now in " + want.to + " mode."};
+  // timed out: the retry button asks for the mode he wanted (Codex HOLD 25720ef30f48 point 2), and keeps doing so on
+  // every later read until the 3090 confirms it or he taps again (Codex HOLD 2f7a93fd84b2). No more polling meanwhile.
+  if (want.timedOut || now - want.at > GPU_WAIT_MS)
+    return {strip:strip ? {...strip, switchTo:want.to} : null, want:{...want, timedOut:true},
+      note:"The 3090 hasn't switched to " + want.to + " mode yet. It may be off or asleep; try again, or use the Ops board."};
+  const at = new Date(want.at).toLocaleTimeString("en-AU", {timeZone:"Australia/Melbourne", hour:"numeric", minute:"2-digit"});
+  return {want, note:"", strip:{card:strip ? strip.card : null, switchTo:null,
+    title:"3090: switching to " + want.to + " mode",
+    detail:"Asked at " + at + ". Waiting for the box and the 3090, usually under a minute."}};
+}
+
 // Most important first: priority, then the earliest due date, then the oldest.
 export function rank(a, b) {
   return a.priority - b.priority || (a.due || "9999") .localeCompare(b.due || "9999") ||

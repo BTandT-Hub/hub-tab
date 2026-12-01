@@ -3,7 +3,7 @@ import { appendJobEvidence, createJobViews } from "./hub-job-views.mjs";
 import { createHubJobsTransport } from "./hub-jobs-graph.mjs";
 import { createOwnerJobsSource, JOBS_SITE } from "./hub-jobs-auth.mjs";
 import { createBoardTransport } from "./board-graph.mjs";
-import { cardsFrom, gpuStrip, localStamp, visible } from "./board-model.mjs";
+import { cardsFrom, gpuShown, gpuStrip, localStamp, visible } from "./board-model.mjs";
 import { renderBoard } from "./board-view.mjs";
 
 const view = document.querySelector("#view");
@@ -19,6 +19,7 @@ const labels = {
 };
 let revision = 0, timer = null, hostReady = false;
 let board = null, boardCards = null, boardStatus = "Board not loaded yet.", gpu = null;
+let gpuWant = null, gpuPoll = null;   // Evan's switch on its way: {to, at}; the board is re-read every 10 s until it lands
 const pending = new Map();   // card key -> time of Evan's own tap this session: hidden until the feeder confirms (5 min)
 const line = (tag, text) => { const el = document.createElement(tag); el.textContent = text; return el; };
 async function act(card, action, until) {
@@ -26,9 +27,12 @@ async function act(card, action, until) {
   const mine = revision;
   const mode = action === "work" || action === "gaming";
   if (mode) until = localStamp(Date.now());   // the tap's own time: a repeat switch is still a new tap
-  boardStatus = mode ? "Asking the 3090 to switch to " + action + " mode. It changes within about 3 minutes." :
+  boardStatus = mode ? "Asking the 3090 to switch to " + action + " mode." :
     action === "done" ? "Marking done: " + card.title : "Snoozing: " + card.title;
-  if (mode) gpu = null;   // the strip comes back from the next read, showing the switch
+  if (mode) {
+    gpuWant = {to:action, at:Date.now()};
+    gpu = gpuShown(gpu, gpuWant, Date.now()).strip;   // "switching" at once, not the old mode
+  }
   else if (boardCards) boardCards = boardCards.filter(c => c.key !== card.key);   // off the page at once; re-read confirms
   render();
   let failed = "";
@@ -36,7 +40,9 @@ async function act(card, action, until) {
     await board.act(card.id, action, until);
     if (!mode) pending.set(card.key, Date.now());
   } catch {
-    failed = "That didn't save: \u201c" + card.title + "\u201d is still open. Try again.";
+    if (mode) gpuWant = null;
+    failed = mode ? "That switch didn't save. Try again." :
+      "That didn't save: \u201c" + card.title + "\u201d is still open. Try again.";
   }
   if (mine === revision) await loadBoard(failed);   // keeps a failed tap's message through the reload (Codex point 7)
 }
@@ -56,7 +62,12 @@ async function loadBoard(keep = "") {
   }
   if (mine !== revision || source !== board) return;   // a read from an earlier session is thrown away (Codex point 6)
   boardCards = cards;
-  gpu = strip;
+  const shown = gpuShown(strip, gpuWant, Date.now());
+  gpuWant = shown.want;
+  gpu = shown.strip;
+  if (shown.note) keep = keep ? keep + " " + shown.note : shown.note;
+  clearTimeout(gpuPoll);
+  gpuPoll = gpuWant && !gpuWant.timedOut ? setTimeout(() => { if (board) void loadBoard(); }, 10000) : null;
   boardStatus = keep ? keep + " " + status : status;
   render();
 }
@@ -89,13 +100,17 @@ function clear() {
   board = null;            // board data goes first: jobs.clear() redraws the page (Codex point 6)
   boardCards = null;
   gpu = null;
+  // gpuWant stays (Codex HOLD 046e81ec401a): only the mode he asked for and when, no data. A switch on its way carries
+  // on through a refresh, a lost focus or the tab being hidden, and ends at its confirmation or four-minute timeout.
+  clearTimeout(gpuPoll);
+  gpuPoll = null;
   pending.clear();
   boardStatus = "Board not loaded.";
   jobs.clear();
   refresh.hidden = true;
 }
 async function check() {
-  clear();
+  clear();   // a 3090 switch on its way survives this (see clear())
   const expected = revision;
   const active = () => expected === revision && document.visibilityState === "visible";
   if (!active() || window.self === window.top) {
